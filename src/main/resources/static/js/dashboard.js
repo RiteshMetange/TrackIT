@@ -1,4 +1,7 @@
 (function(){'use strict';
+  var syncForm=document.querySelector('form[data-sync-form]'),syncOverlay=document.getElementById('syncOverlay');
+  if(syncForm&&syncOverlay)syncForm.addEventListener('submit',function(){var button=syncForm.querySelector('button[type="submit"]');if(button)button.disabled=true;syncOverlay.hidden=false;});
+  var completed=document.querySelector('.sync-complete');if(completed)window.setTimeout(function(){completed.remove();},2000);
   document.querySelectorAll('form[data-confirm]').forEach(function(form){form.addEventListener('submit',function(event){if(!window.confirm(form.dataset.confirm))event.preventDefault();});});
   document.querySelectorAll('button[data-confirm]').forEach(function(button){button.addEventListener('click',function(event){if(!window.confirm(button.dataset.confirm))event.preventDefault();});});
   var addDialog=document.getElementById('addApplicationDialog'), openAdd=document.getElementById('openAddApplication'), closeAdd=document.getElementById('closeAddApplication');
