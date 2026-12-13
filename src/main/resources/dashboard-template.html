@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrackIT</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f4f6fa; --card: #ffffff; --text: #1b2230; --muted: #667085; --border: #e2e6ee;
+  --accent: #3b6df0; --track: #edf0f6; --hover: #f6f8fc;
+  --applied: #3b6df0; --interview: #d9822b; --offer: #1f9d62; --rejected: #d64550; --other: #7b8394;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11151c; --card: #1a1f29; --text: #e8ebf2; --muted: #99a2b4; --border: #2a3140;
+    --accent: #7399ff; --track: #262d3a; --hover: #202632;
+    --applied: #7399ff; --interview: #f0a04b; --offer: #3fc58a; --rejected: #ef6b75; --other: #98a1b3;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.page { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 20px; }
+h1 { margin: 0; font-size: 28px; letter-spacing: -0.5px; }
+h2 { margin: 0 0 14px; font-size: 14px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+.generated { color: var(--muted); font-size: 13px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.stat .label { color: var(--muted); font-size: 13px; }
+.stat .value { font-size: 32px; font-weight: 700; letter-spacing: -1px; line-height: 1.2; margin-top: 4px; }
+.stat.s-applied .value { color: var(--applied); }
+.stat.s-interview .value { color: var(--interview); }
+.stat.s-offer .value { color: var(--offer); }
+.stat.s-rejected .value { color: var(--rejected); }
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.bar-row { display: grid; grid-template-columns: 96px 1fr 36px; align-items: center; gap: 10px; margin: 9px 0; font-size: 14px; }
+.bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-count { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.bar-track { height: 12px; background: var(--track); border-radius: 99px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 99px; background: var(--accent); min-width: 0; }
+.bar-fill.s-applied { background: var(--applied); } .bar-fill.s-interview { background: var(--interview); }
+.bar-fill.s-offer { background: var(--offer); } .bar-fill.s-rejected { background: var(--rejected); }
+.bar-fill.s-other { background: var(--other); }
+.muted-note { color: var(--muted); font-size: 13px; margin: 0; }
+.empty { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 16px; margin-bottom: 16px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
+#search { flex: 1 1 240px; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--text); font: inherit; }
+#search:focus, button:focus-visible, select:focus-visible, th.sortable:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.filters button { border: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; font-size: 13px;
+  padding: 6px 12px; border-radius: 99px; cursor: pointer; }
+.filters button:hover { background: var(--hover); }
+.filters button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+#sortSel { display: none; padding: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: inherit; }
+.count { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); white-space: nowrap; user-select: none; }
+th.sortable { cursor: pointer; } th.sortable:hover { color: var(--text); }
+tbody tr:hover { background: var(--hover); }
+td.date { white-space: nowrap; font-variant-numeric: tabular-nums; }
+td.notes { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-left: 6px; vertical-align: middle; }
+.badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; color: var(--c);
+  border: 1px solid var(--c); background: transparent; }
+@supports (background: color-mix(in srgb, red 10%, transparent)) {
+  .badge { background: color-mix(in srgb, var(--c) 14%, transparent); border-color: transparent; }
+}
+.badge.s-applied { --c: var(--applied); } .badge.s-interview { --c: var(--interview); } .badge.s-offer { --c: var(--offer); }
+.badge.s-rejected { --c: var(--rejected); } .badge.s-other { --c: var(--other); }
+.no-match { text-align: center; color: var(--muted); padding: 24px 0; }
+@media (max-width: 700px) {
+  .page { padding: 16px 12px 40px; }
+  #sortSel { display: block; }
+  table, tbody, tr, td { display: block; width: 100%; }
+  thead { display: none; }
+  tr { border-bottom: 1px solid var(--border); padding: 8px 0; }
+  td { border: 0; padding: 3px 0; display: flex; gap: 12px; justify-content: space-between; }
+  td::before { content: attr(data-label); color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.4px; flex: none; padding-top: 2px; }
+  td.notes { max-width: none; white-space: normal; text-align: right; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>TrackIT</h1>
+    <div class="generated">Last generated: @@GENERATED@@</div>
+  </header>
+
+  <div class="stats">
+@@CARDS@@
+  </div>
+
+@@EMPTY_MESSAGE@@
+  <div class="panels">
+    <section class="card"><h2>By status</h2>
+@@STATUS_BARS@@
+    </section>
+    <section class="card"><h2>By source</h2>
+@@SOURCE_BARS@@
+    </section>
+    <section class="card"><h2>Last 8 weeks</h2>
+@@WEEK_BARS@@
+      <p class="muted-note">Applications per week (weeks start Monday).</p>
+    </section>
+  </div>
+
+  <section class="card" id="tableSection"@@TABLE_ATTR@@>
+    <h2>Applications</h2>
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search company, role or notes" aria-label="Search company, role or notes" autocomplete="off">
+      <div class="filters" id="filters" role="group" aria-label="Filter by status"></div>
+      <div class="filters" id="source-filters" role="group" aria-label="Filter by source"></div>
+      <select id="sortSel" aria-label="Sort by"></select>
+    </div>
+    <div class="count" id="count" aria-live="polite"></div>
+    <div class="table-wrap">
+      <table id="apps">
+        <thead><tr id="headRow"></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script type="application/json" id="app-data">@@DATA@@</script>
+<script>
+(function () {
+  'use strict';
+  var STATUSES = ['APPLIED', 'INTERVIEW', 'OFFER', 'REJECTED', 'OTHER'];
+  var COLUMNS = [
+    { key: 'date', label: 'Date' }, { key: 'company', label: 'Company' }, { key: 'role', label: 'Role' },
+    { key: 'status', label: 'Status' }, { key: 'source', label: 'Source' }, { key: 'notes', label: 'Notes' }
+  ];
+  var data = [];
+  try { data = JSON.parse(document.getElementById('app-data').textContent) || []; } catch (e) { data = []; }
+  data.forEach(function (r) {
+    r.status = String(r.status || '').toUpperCase();
+    if (STATUSES.indexOf(r.status) < 0) { r.status = 'OTHER'; }
+  });
+
+  var state = { query: '', status: 'ALL', source: 'ALL', key: 'date', dir: -1 };
+  var searchEl = document.getElementById('search');
+  var filtersEl = document.getElementById('filters');
+  var sourceFiltersEl = document.getElementById('source-filters');
+  var sortSel = document.getElementById('sortSel');
+  var headRow = document.getElementById('headRow');
+  var rowsEl = document.getElementById('rows');
+  var countEl = document.getElementById('count');
+
+  function text(v) { return v == null ? '' : String(v); }
+  function title(s) { return s.charAt(0) + s.slice(1).toLowerCase(); }
+
+  function compare(a, b) {
+    var x = text(a[state.key]).toLowerCase(), y = text(b[state.key]).toLowerCase();
+    if (x < y) { return -1 * state.dir; }
+    if (x > y) { return 1 * state.dir; }
+    if (a.date !== b.date) { return a.date < b.date ? 1 : -1; }
+    return (b.id || 0) - (a.id || 0);
+  }
+
+  function matches(r) {
+    if (state.status !== 'ALL' && r.status !== state.status) { return false; }
+    if (state.source !== 'ALL' && canonicalSource(r.source) !== state.source) { return false; }
+    if (!state.query) { return true; }
+    var hay = (text(r.company) + ' ' + text(r.role) + ' ' + text(r.notes)).toLowerCase();
+    return hay.indexOf(state.query) >= 0;
+  }
+
+  function cell(tr, label, className) {
+    var td = document.createElement('td');
+    td.setAttribute('data-label', label);
+    if (className) { td.className = className; }
+    tr.appendChild(td);
+    return td;
+  }
+
+  function render() {
+    var list = data.filter(matches).sort(compare);
+    countEl.textContent = 'Showing ' + list.length + ' of ' + data.length;
+    rowsEl.textContent = '';
+    if (list.length === 0) {
+      var empty = document.createElement('tr');
+      var td = document.createElement('td');
+      td.colSpan = COLUMNS.length;
+      td.className = 'no-match';
+      td.textContent = 'No applications match your filters.';
+      empty.appendChild(td);
+      rowsEl.appendChild(empty);
+    }
+    list.forEach(function (r) {
+      var tr = document.createElement('tr');
+      var tip = text(r.subject);
+      if (r.sender) { tip += (tip ? '\n' : '') + 'From: ' + text(r.sender); }
+      if (tip) { tr.title = tip; }
+      cell(tr, 'Date', 'date').textContent = text(r.date);
+      var company = cell(tr, 'Company');
+      company.appendChild(document.createTextNode(text(r.company)));
+      if (r.edited) {
+        var dot = document.createElement('span');
+        dot.className = 'dot'; dot.title = 'Edited by you';
+        dot.setAttribute('aria-label', 'Edited by you');
+        company.appendChild(dot);
+      }
+      cell(tr, 'Role').textContent = text(r.role);
+      var badge = document.createElement('span');
+      badge.className = 'badge s-' + r.status.toLowerCase();
+      badge.textContent = title(r.status);
+      cell(tr, 'Status').appendChild(badge);
+      cell(tr, 'Source').textContent = text(sourceName(r.source));
+      var notes = cell(tr, 'Notes', 'notes');
+      notes.textContent = text(r.notes);
+      if (r.notes) { notes.title = text(r.notes); }
+      rowsEl.appendChild(tr);
+    });
+    updateHeaders();
+    updateFilterButtons();
+    updateSourceFilterButtons();
+    sortSel.value = state.key + ':' + state.dir;
+  }
+
+  function setSort(key, dir) {
+    if (dir === undefined) { dir = (state.key === key) ? -state.dir : (key === 'date' ? -1 : 1); }
+    state.key = key; state.dir = dir; render();
+  }
+
+  function buildHeaders() {
+    COLUMNS.forEach(function (c) {
+      var th = document.createElement('th');
+      th.className = 'sortable'; th.tabIndex = 0; th.setAttribute('scope', 'col'); th.setAttribute('role', 'columnheader');
+      th.setAttribute('data-key', c.key);
+      th.addEventListener('click', function () { setSort(c.key); });
+      th.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSort(c.key); } });
+      headRow.appendChild(th);
+      var opt;
+      [1, -1].forEach(function (d) {
+        opt = document.createElement('option');
+        opt.value = c.key + ':' + d;
+        opt.textContent = c.label + (d === 1 ? ' (A-Z)' : ' (Z-A)');
+        sortSel.appendChild(opt);
+      });
+    });
+  }
+
+  function updateHeaders() {
+    Array.prototype.forEach.call(headRow.children, function (th, i) {
+      var c = COLUMNS[i];
+      var active = state.key === c.key;
+      th.textContent = c.label + (active ? (state.dir === 1 ? ' \u25B2' : ' \u25BC') : '');
+      th.setAttribute('aria-sort', active ? (state.dir === 1 ? 'ascending' : 'descending') : 'none');
+    });
+  }
+
+  function buildFilters() {
+    var counts = { ALL: data.length };
+    STATUSES.forEach(function (s) { counts[s] = 0; });
+    data.forEach(function (r) { counts[r.status]++; });
+    var wanted = ['ALL', 'APPLIED', 'INTERVIEW', 'OFFER', 'REJECTED'];
+    if (counts.OTHER > 0) { wanted.push('OTHER'); }
+    wanted.forEach(function (s) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('data-status', s);
+      b.textContent = (s === 'ALL' ? 'All' : title(s)) + ' (' + counts[s] + ')';
+      b.addEventListener('click', function () { state.status = s; render(); });
+      filtersEl.appendChild(b);
+    });
+  }
+
+  function canonicalSource(value) {
+    var source = String(value || '').toUpperCase();
+    return ['LINKEDIN','INDEED','NAUKRI','FOUNDIT','SHINE','INTERNSHALA','UNSTOP','GLASSDOOR','WELLFOUND','CUTSHORT','INSTAHYRE','WORKDAY','SMARTRECRUITERS','GREENHOUSE','LEVER','ICIMS','TALEO','SUCCESSFACTORS','JOBVITE','ASHBY','COMPANY','SENT','MANUAL'].indexOf(source) >= 0 ? source : 'OTHER';
+  }
+
+  function sourceName(value) {
+    var names = { LINKEDIN:'LinkedIn',INDEED:'Indeed',NAUKRI:'Naukri',FOUNDIT:'Foundit',SHINE:'Shine',INTERNSHALA:'Internshala',UNSTOP:'Unstop',GLASSDOOR:'Glassdoor',WELLFOUND:'Wellfound',CUTSHORT:'Cutshort',INSTAHYRE:'Instahyre',WORKDAY:'Workday',SMARTRECRUITERS:'SmartRecruiters',GREENHOUSE:'Greenhouse',LEVER:'Lever',ICIMS:'iCIMS',TALEO:'Taleo',SUCCESSFACTORS:'SuccessFactors',JOBVITE:'Jobvite',ASHBY:'Ashby',COMPANY:'Company',SENT:'Sent by me',MANUAL:'Manual',OTHER:'Other' };
+    return names[canonicalSource(value)] || 'Other';
+  }
+
+  function buildSourceFilters() {
+    var counts = {};
+    data.forEach(function (r) { var source = canonicalSource(r.source); counts[source] = (counts[source] || 0) + 1; });
+    var sources = ['ALL'].concat(Object.keys(counts).sort());
+    sources.forEach(function (source) {
+      var button = document.createElement('button');
+      button.type = 'button'; button.setAttribute('data-source', source);
+      button.textContent = source === 'ALL' ? 'All sources (' + data.length + ')' : sourceName(source) + ' (' + counts[source] + ')';
+      button.addEventListener('click', function () { state.source = source; render(); });
+      sourceFiltersEl.appendChild(button);
+    });
+  }
+
+  function updateSourceFilterButtons() {
+    Array.prototype.forEach.call(sourceFiltersEl.children, function (button) {
+      button.setAttribute('aria-pressed', String(button.getAttribute('data-source') === state.source));
+    });
+  }
+
+  function updateFilterButtons() {
+    Array.prototype.forEach.call(filtersEl.children, function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-status') === state.status));
+    });
+  }
+
+  if (document.getElementById('tableSection')) {
+    buildHeaders();
+    buildFilters();
+    buildSourceFilters();
+    searchEl.addEventListener('input', function () { state.query = searchEl.value.trim().toLowerCase(); render(); });
+    sortSel.addEventListener('change', function () {
+      var parts = sortSel.value.split(':');
+      setSort(parts[0], parseInt(parts[1], 10));
+    });
+    render();
+  }
+})();
+</script>
+</body>
+</html>
